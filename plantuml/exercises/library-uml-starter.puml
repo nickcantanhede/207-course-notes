@@ -27,19 +27,111 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+interface Borrowable {
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+abstract class BorrowableItem {
+  - loanPeriodDays : int
+  - borrower : Member
+  - holds : List<Hold>
+  + borrow(member : Member) : void
+  + returnItem() : void
+  + isOnLoan() : boolean
+  + getLoanPeriodDays() : int
+  + placeHold(member : Member) : Hold
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class Book
+class DVD
+class ReferenceItem
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + getMemberNumber() : String
+  + placeHold(item : BorrowableItem) : Hold
+  + waiveLateFee() : void
+}
 
-' TODO: add the arrows between all of your types.
+class Librarian {
+  + addItem(library : Library, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Library {
+  - items : List<Item>
+  - members : List<Member>
+  + login(memberNumber : String) : Member
+  + addItem(item : Item) : void
+  + findItem(catalogueNumber : String) : Item
+}
+
+class Hold {
+  - member : Member
+  - item : BorrowableItem
+  + Hold(member : Member, item : BorrowableItem)
+  + getMember() : Member
+  + getItem() : BorrowableItem
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceItem
+Borrowable <|.. BorrowableItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Library "1" --> "0..*" Item : catalogue
+Library "1" --> "0..*" Member : registered members
+BorrowableItem "0..*" --> "0..1" Member : borrower
+BorrowableItem "1" --> "0..*" Hold : holds in placement order
+Hold "0..*" --> "1" Member : placed by
+Hold "0..*" --> "1" BorrowableItem : requested item
+Member ..> BorrowableItem : places hold
+Librarian ..> Library : adds items
+Librarian ..> Member : waives late fee
+
+note right of Book
+  loanPeriodDays = 21
+end note
+
+note right of DVD
+  loanPeriodDays = 7
+end note
+
+note right of ReferenceItem
+  Cannot be borrowed:
+  does not implement Borrowable.
+end note
+
+note bottom of BorrowableItem
+  isOnLoan() is true when borrower is not null.
+  borrow(member) requires an available item.
+  returnItem() clears the borrower.
+  placeHold(member) requires an item on loan;
+  creates a Hold and appends it to holds.
+end note
+
+note bottom of Library
+  login looks up a registered member by member number.
+  addItem requires a unique catalogue number.
+end note
+
+' Walk-through: Library.login identifies the Member. Library.findItem finds
+' the item. Member.placeHold delegates to BorrowableItem.placeHold, which
+' checks isOnLoan, creates a Hold linking the member and item, and stores it.
+'
+' BorrowableItem owns loan status because it already owns borrowing behaviour.
+' Alternative: a separate Loan class would store borrower and loan dates,
+' supporting loan history but requiring another object to find the active loan.
+'
+' Book and DVD share all borrowing behaviour; only their loan-period values
+' differ. Separate boxes retain the domain names used in the specification.
+' ReferenceItem also represents a reference-only book or DVD copy.
+' No Person superclass is needed: the specification gives Member and Librarian
+' different responsibilities without requiring shared state or behaviour.
 
 @enduml
