@@ -21,20 +21,18 @@ public class DigitSum {
      * @return the sum of its decimal digits
      */
     public static int digitSum(int n) {
-        
-        if (n < 0) {
-            n = -n;
+        // Widen before negating so Integer.MIN_VALUE has a positive equivalent.
+        long remaining = n;
+        if (remaining < 0) {
+            remaining = -remaining;
         }
-    
-        String strN = String.valueOf(n);
+
         int sum = 0;
-        int i = 0;
-    
-        while (i < strN.length()) {
-            sum += strN.charAt(i) - '0';
-            i++;
+        while (remaining > 0) {
+            sum += (int) (remaining % 10);
+            remaining /= 10;
         }
-    
+
         return sum;
     }
 }
